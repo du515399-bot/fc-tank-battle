@@ -528,6 +528,18 @@ export function createScene() {
     arrow(ctx, cx - off, cy, 'LEFT', a, held.LEFT ? C.yellow : '#6e86ab');
     arrow(ctx, cx + off, cy, 'RIGHT', a, held.RIGHT ? C.yellow : '#6e86ab');
 
+    // PC 端在箭头上标注 WASD 键位
+    if (window.innerWidth > window.innerHeight) {
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = C.padDark;
+      ctx.font = Math.round(a * 0.95) + 'px ' + app.font;
+      ctx.fillText('W', cx, cy - off + a * 0.18);
+      ctx.fillText('S', cx, cy + off - a * 0.18);
+      ctx.fillText('A', cx - off - a * 0.18, cy);
+      ctx.fillText('D', cx + off + a * 0.18, cy);
+    }
+
     // 中心圆
     ctx.fillStyle = C.padDark;
     ctx.beginPath();
@@ -535,7 +547,7 @@ export function createScene() {
     ctx.fill();
   }
 
-  function drawRoundButton(ctx, btn, letter, caption, accent) {
+  function drawRoundButton(ctx, btn, letter, caption, accent, label) {
     const pressed = (held[letter] || 0) > 0;
     const r = btn.r;
     ctx.fillStyle = pressed ? 'rgba(242,201,76,0.22)' : 'rgba(255,255,255,0.06)';
@@ -554,8 +566,9 @@ export function createScene() {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = pressed ? '#1b1508' : '#1b1206';
-    ctx.font = Math.round(r * 0.9) + 'px ' + font;
-    ctx.fillText(letter, btn.cx, btn.cy - r * 0.05);
+    const shown = label || letter;
+    ctx.font = Math.round(shown.length > 1 ? r * 0.6 : r * 0.9) + 'px ' + font;
+    ctx.fillText(shown, btn.cx, btn.cy - r * 0.05);
 
     if (caption) {
       ctx.fillStyle = C.dim;
@@ -739,7 +752,8 @@ export function createScene() {
       ctx.strokeRect(s.x - 4, s.y - 4, s.w + 8, s.h + 8);
 
       // 小提示（无变形文字）
-      const hintText = window.innerWidth > window.innerHeight
+      const wide = window.innerWidth > window.innerHeight;
+      const hintText = wide
         ? 'WASD / 方向键移动 · 空格开火 · Enter 开始 / 暂停'
         : 'START 开始 · 选关画面 A 切关 · 方向键移动';
       ctx.fillStyle = C.dim;
@@ -752,7 +766,7 @@ export function createScene() {
       });
 
       drawPad(ctx, m);
-      drawRoundButton(ctx, m.a, 'A', '开火', '#e4572e');
+      drawRoundButton(ctx, m.a, 'A', '开火', '#e4572e', wide ? '空格' : 'A');
       drawStart(ctx, m);
 
       if (emuError) {
