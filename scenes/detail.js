@@ -180,7 +180,7 @@ export function createScene() {
       stageAudio.addEventListener('ended', function () { stageOn = false; });
       engineAudio = new Audio(AUDIO_BASE + 'engine-loop.mp3');
       engineAudio.loop = true;
-      engineAudio.volume = 0.32;
+      engineAudio.volume = 0.55;
     } catch (e) {
       audioPool = {};
     }
