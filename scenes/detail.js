@@ -125,6 +125,17 @@ export function createScene() {
   let frameCount = 0;
   // 极短的点触可能在同一帧间隙里按下又抬起；按下至少跨 3 帧再发 buttonUp
   const MIN_PRESS_FRAMES = 3;
+  // PC 端键盘：方向键移动，A/Z 开火，Enter = START（手机端触摸仍走 pointer）
+  const KEYBOARD = {
+    ArrowUp: 'UP',
+    ArrowDown: 'DOWN',
+    ArrowLeft: 'LEFT',
+    ArrowRight: 'RIGHT',
+    KeyA: 'A',
+    KeyZ: 'A',
+    Enter: 'START',
+  };
+  const keysDown = new Set();
 
   function incKey(k) {
     held[k] = (held[k] || 0) + 1;
@@ -177,6 +188,36 @@ export function createScene() {
     for (const k in held) held[k] = 0;
     pointers.clear();
     autoFireFrames = 0;
+  }
+
+  function onKeyDown(e) {
+    if (!app || e.repeat) return;
+    const k = KEYBOARD[e.code];
+    if (!k) return;
+    e.preventDefault();
+    if (keysDown.has(e.code)) return;
+    keysDown.add(e.code);
+    if (!audioEnabled) {
+      audioEnabled = true;
+      initAudio();
+    }
+    incKey(k);
+    app.invalidate();
+  }
+
+  function onKeyUp(e) {
+    const k = KEYBOARD[e.code];
+    if (!k) return;
+    e.preventDefault();
+    if (!keysDown.has(e.code)) return;
+    keysDown.delete(e.code);
+    decKey(k);
+    if (app) app.invalidate();
+  }
+
+  function onWindowBlur() {
+    keysDown.clear();
+    releaseAll();
   }
 
   function tryPlay(a) {
@@ -343,8 +384,13 @@ export function createScene() {
     const headerH = 100 * k;
     const hintH = 46 * k;
 
-    // 屏幕按 256:240 画，先占满宽度，剩下高度不够放控制区时再等比缩小
-    let sw = bw;
+    // 与 Feed 展示页海报里的 NES 画面同大：Feed 海报铺满可见视口，
+    // 其内嵌截图宽 672/1080 海报宽；这里按同一公式换算成 CSS 同尺寸。
+    const vp = app.viewport;
+    const vw = vp.right - vp.left;
+    const vh = vp.bottom - vp.top;
+    const posterScale = Math.min(vw / 1080, vh / 1920);
+    let sw = Math.min(bw, 672 * posterScale);
     let sh = sw * SCREEN_H / SCREEN_W;
     const controlsMin = 300 * k;
     if (bh - headerH - hintH - sh < controlsMin) {
@@ -556,6 +602,9 @@ export function createScene() {
       stageOn = false;
       initAudio();
       document.addEventListener('visibilitychange', onVisibility);
+      window.addEventListener('keydown', onKeyDown);
+      window.addEventListener('keyup', onKeyUp);
+      window.addEventListener('blur', onWindowBlur);
       try {
         createNES();
       } catch (e) {
@@ -570,6 +619,10 @@ export function createScene() {
       pauseAllAudio();
       audioEnabled = false;
       document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onWindowBlur);
+      keysDown.clear();
       nes = null;
       screen = null;
       screenCtx = null;

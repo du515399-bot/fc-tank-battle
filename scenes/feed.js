@@ -51,11 +51,13 @@ export function createScene() {
   let clock = 0;
 
   function layout() {
-    if (!app || !app.box) {
+    if (!app) {
       boxed = null;
       return;
     }
-    const b = app.box;
+    // 背景海报铺满当前内容视口（容器规范要求 Feed 背景铺满），不再缩在居中安全框里。
+    // 海报里的 NES 画面宽度 = 672 * s；Detail 的屏幕宽度按同一公式取，两边 CSS 像素一致。
+    const b = app.viewport;
     const bw = b.right - b.left;
     const bh = b.bottom - b.top;
     const s = Math.min(bw / POSTER_W, bh / POSTER_H);

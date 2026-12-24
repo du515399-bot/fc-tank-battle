@@ -72,12 +72,21 @@ function designRect(rect) {
 }
 
 function viewportDesignRect() {
-  return {
+  const rect = {
     left: -view.ox / view.scale,
     top: -view.oy / view.scale,
     right: (canvas.width - view.ox) / view.scale,
     bottom: (canvas.height - view.oy) / view.scale,
   };
+  // PC 横屏：设计画布是 720×1560 竖版，在宽屏里改用居中的 720 宽设计列布局，
+  // 别把控件拉到桌面两端；竖屏 / 手机保持整张可见设计区。
+  const width = rect.right - rect.left;
+  const height = rect.bottom - rect.top;
+  if (width > height * 0.8) {
+    const centerX = (rect.left + rect.right) / 2;
+    return { left: centerX - W / 2, top: rect.top, right: centerX + W / 2, bottom: rect.bottom };
+  }
+  return rect;
 }
 
 function safeLayoutOptions() {
@@ -110,8 +119,6 @@ const store = {
   },
 };
 
-let lastVibrateAt = 0;
-
 const app = {
   title: TITLE,
   W: W,
@@ -133,6 +140,10 @@ const app = {
   get safe() {
     return (regions || computeRegions(wanted)).safe;
   },
+  // 当前可见设计区（把整张主画布换算成 720×1560 设计坐标）
+  get viewport() {
+    return viewportDesignRect();
+  },
   // 非交互 UI（标题/气泡/提示条）按自身 Y 区间取最宽水平居中带，复用已解析的 regions
   centeredBand(yTop, yBottom) {
     return centeredBand(yTop, yBottom, regions || computeRegions(wanted));
@@ -151,14 +162,6 @@ const app = {
   invalidate,
   applyDesignTransform(target) {
     target.setTransform(view.scale, 0, 0, view.scale, view.ox, view.oy);
-  },
-  vibrate() {
-    if (typeof dy.vibrateShort !== 'function') return;
-    const now = performance.now();
-    // 节流震动 IPC，避免高频连点/拖动塞满宿主 Binder 队列。
-    if (now - lastVibrateAt < 70) return;
-    lastVibrateAt = now;
-    dy.vibrateShort({});
   },
 };
 
