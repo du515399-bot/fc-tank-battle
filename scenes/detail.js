@@ -125,14 +125,17 @@ export function createScene() {
   let frameCount = 0;
   // 极短的点触可能在同一帧间隙里按下又抬起；按下至少跨 3 帧再发 buttonUp
   const MIN_PRESS_FRAMES = 3;
-  // PC 端键盘：方向键移动，A/Z 开火，Enter = START（手机端触摸仍走 pointer）
+  // PC 端键盘：WASD / 方向键移动，空格开火，Enter = START（手机端触摸仍走 pointer）
   const KEYBOARD = {
     ArrowUp: 'UP',
     ArrowDown: 'DOWN',
     ArrowLeft: 'LEFT',
     ArrowRight: 'RIGHT',
-    KeyA: 'A',
-    KeyZ: 'A',
+    KeyW: 'UP',
+    KeyS: 'DOWN',
+    KeyA: 'LEFT',
+    KeyD: 'RIGHT',
+    Space: 'A',
     Enter: 'START',
   };
   const keysDown = new Set();
@@ -384,13 +387,8 @@ export function createScene() {
     const headerH = 100 * k;
     const hintH = 46 * k;
 
-    // 与 Feed 展示页海报里的 NES 画面同大：Feed 海报铺满可见视口，
-    // 其内嵌截图宽 672/1080 海报宽；这里按同一公式换算成 CSS 同尺寸。
-    const vp = app.viewport;
-    const vw = vp.right - vp.left;
-    const vh = vp.bottom - vp.top;
-    const posterScale = Math.min(vw / 1080, vh / 1920);
-    let sw = Math.min(bw, 672 * posterScale);
+    // 屏幕按 256:240 画，先占满宽度，剩下高度不够放控制区时再等比缩小
+    let sw = bw;
     let sh = sw * SCREEN_H / SCREEN_W;
     const controlsMin = 300 * k;
     if (bh - headerH - hintH - sh < controlsMin) {
@@ -732,7 +730,9 @@ export function createScene() {
       ctx.strokeRect(s.x - 4, s.y - 4, s.w + 8, s.h + 8);
 
       // 小提示（无变形文字）
-      const hintText = 'START 开始 · 选关画面 A 切关 · 方向键移动';
+      const hintText = window.innerWidth > window.innerHeight
+        ? 'WASD / 方向键移动 · 空格开火 · Enter 开始 / 暂停'
+        : 'START 开始 · 选关画面 A 切关 · 方向键移动';
       ctx.fillStyle = C.dim;
       app.drawFittedText(ctx, hintText, m.cx, m.hintY, m.bw - 8, 28 * m.k, {
         fontSize: Math.round(19 * m.k),
