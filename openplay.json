@@ -1,4 +1,4 @@
 {
   "detailEntry": "scenes/detail.js",
-  "customDetailEntryButton": false
+  "customDetailEntryButton": true
 }

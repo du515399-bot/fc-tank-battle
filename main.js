@@ -15,7 +15,9 @@ import { centeredBand, drawFittedText, isPointInteractive, placeCenteredHitbox, 
 import { createScene as createFeedScene } from './scenes/feed.js';
 
 const ready = dy.deferFeedReady();
-const requestDetail = null;
+const requestDetail = function () {
+  return dy.enterDetail();
+};
 
 const TITLE = '坦克大战';
 const W = 720;
@@ -208,6 +210,7 @@ function render() {
 // 首个场景画出来、点按接好、有地方放按钮时调用 ready，只调一次
 function markReady() {
   if (readyCalled || paused || !active || activeName !== wanted || !box) return;
+  if (typeof active.isReady === 'function' && !active.isReady()) return;
   readyCalled = true;
   ready();
   setTimeout(function () {
