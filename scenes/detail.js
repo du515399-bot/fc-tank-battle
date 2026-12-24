@@ -108,6 +108,7 @@ export function createScene() {
   let lastFireActive = false;
   let lastBrickActive = false;
   let lastRicochetActive = false;
+  let lastPowerupActive = false;
   let shotTurn = 0;
   // 长按 A 连发：按住期间每 6 帧补一次“松开 2 帧再按下”的边沿（游戏只认新按压）
   let autoFireFrames = 0;
@@ -188,7 +189,7 @@ export function createScene() {
     try {
       audioPool = {};
       // 预加载交给浏览器按需处理；不要写 preload 属性（SDK 合同里只读）。
-      for (const name of ['fire', 'brick', 'ricochet']) {
+      for (const name of ['fire', 'brick', 'ricochet', 'powerup']) {
         audioPool[name] = [];
         for (let i = 0; i < 2; i++) {
           const a = new Audio(AUDIO_BASE + name + '.mp3');
@@ -291,14 +292,17 @@ export function createScene() {
     const fireNow = mem[0x30f] > 0 && mem[0x30f] < 128;
     const brickNow = mem[0x30c] > 0 && mem[0x30c] < 128;
     const ricochetNow = mem[0x30d] > 0 && mem[0x30d] < 128;
+    const powerupNow = mem[0x306] > 0 && mem[0x306] < 128;
     if (phase === 'playing' || phase === 'starting') {
       if (fireNow && !lastFireActive) playOneShot('fire', 0.9);
       if (brickNow && !lastBrickActive) playOneShot('brick', 0.9);
       if (ricochetNow && !lastRicochetActive) playOneShot('ricochet', 0.9);
+      if (powerupNow && !lastPowerupActive) playOneShot('powerup', 0.9);
     }
     lastFireActive = fireNow;
     lastBrickActive = brickNow;
     lastRicochetActive = ricochetNow;
+    lastPowerupActive = powerupNow;
     syncEngine();
   }
 
@@ -535,6 +539,7 @@ export function createScene() {
       lastFireActive = false;
       lastBrickActive = false;
       lastRicochetActive = false;
+      lastPowerupActive = false;
       engineOn = false;
       stageOn = false;
       initAudio();
