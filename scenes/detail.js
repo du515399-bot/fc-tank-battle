@@ -109,6 +109,10 @@ export function createScene() {
   let lastBrickActive = false;
   let lastRicochetActive = false;
   let shotTurn = 0;
+  // 长按 A 连发：按住期间每 6 帧补一次“松开 2 帧再按下”的边沿（游戏只认新按压）
+  let autoFireFrames = 0;
+  const AUTO_FIRE_PERIOD = 6;
+  const AUTO_FIRE_GAP = 2;
 
   // ---- 触控状态：每个 pointerId 独立，方向与 A/START 可同时按 ----
   const pointers = new Map(); // pointerId -> { role:'move', dir } | { role:'key', key }
@@ -147,6 +151,21 @@ export function createScene() {
     }
   }
 
+  function stepAutoFire() {
+    // 只在战场阶段连发；标题/选关画面里 A 仍是一次一按（选关 A 切关不连跳）
+    if (held.A > 0 && (phase === 'playing' || phase === 'starting')) {
+      autoFireFrames += 1;
+      const wantDown = (autoFireFrames % AUTO_FIRE_PERIOD) >= AUTO_FIRE_GAP;
+      if (wantDown !== !!down.A) {
+        down.A = wantDown;
+        if (wantDown) nes.buttonDown(1, KEY.A);
+        else nes.buttonUp(1, KEY.A);
+      }
+    } else if (autoFireFrames) {
+      autoFireFrames = 0;
+    }
+  }
+
   function releaseAll() {
     for (const k in down) {
       if (down[k] && nes) nes.buttonUp(1, KEY[k]);
@@ -154,6 +173,7 @@ export function createScene() {
     }
     for (const k in held) held[k] = 0;
     pointers.clear();
+    autoFireFrames = 0;
   }
 
   function tryPlay(a) {
@@ -507,6 +527,7 @@ export function createScene() {
       for (const k in held) held[k] = 0;
       for (const k in down) down[k] = false;
       frameCount = 0;
+      autoFireFrames = 0;
       audioEnabled = false;
       phase = 'title';
       stageStartFrame = 0;
@@ -565,6 +586,7 @@ export function createScene() {
         }
         frameCount += 1;
         pollAudio();
+        stepAutoFire();
         acc -= STEP;
         ran += 1;
       }
