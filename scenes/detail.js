@@ -395,8 +395,10 @@ export function createScene() {
     const headerH = 100 * k;
     const hintH = 46 * k;
 
-    // 屏幕按 256:240 画，先占满宽度，剩下高度不够放控制区时再等比缩小
-    let sw = bw;
+    // 屏幕按 256:240 画；PC 横屏把游戏画面放大到 1.5 倍（手机竖屏保持原样），
+    // 剩下高度不够放控制区时再等比缩小
+    const wide = window.innerWidth > window.innerHeight;
+    let sw = wide ? bw * 1.5 : bw;
     let sh = sw * SCREEN_H / SCREEN_W;
     const controlsMin = 300 * k;
     if (bh - headerH - hintH - sh < controlsMin) {
