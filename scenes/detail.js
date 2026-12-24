@@ -109,6 +109,8 @@ export function createScene() {
   let lastBrickActive = false;
   let lastRicochetActive = false;
   let lastPowerupActive = false;
+  let lastKillActive = false;
+  let lastArmorActive = false;
   let shotTurn = 0;
   // 长按 A 连发：按住期间每 6 帧补一次“松开 2 帧再按下”的边沿（游戏只认新按压）
   let autoFireFrames = 0;
@@ -189,7 +191,7 @@ export function createScene() {
     try {
       audioPool = {};
       // 预加载交给浏览器按需处理；不要写 preload 属性（SDK 合同里只读）。
-      for (const name of ['fire', 'brick', 'ricochet', 'powerup']) {
+      for (const name of ['fire', 'brick', 'ricochet', 'powerup', 'hit-kill', 'hit-armor']) {
         audioPool[name] = [];
         for (let i = 0; i < 2; i++) {
           const a = new Audio(AUDIO_BASE + name + '.mp3');
@@ -230,7 +232,9 @@ export function createScene() {
 
   function syncEngine() {
     if (!engineAudio) return;
-    const want = audioEnabled && phase === 'playing' && !document.hidden;
+    // 原版 slot 17 只在主角坦克按方向时响（$0311 由 $9B24 CheckPlayerMoving 维护）
+    const want = audioEnabled && phase === 'playing' && !document.hidden
+      && !!nes && nes.cpu.mem[0x311] > 0;
     if (want === engineOn) return;
     try {
       if (want) tryPlay(engineAudio);
@@ -293,16 +297,22 @@ export function createScene() {
     const brickNow = mem[0x30c] > 0 && mem[0x30c] < 128;
     const ricochetNow = mem[0x30d] > 0 && mem[0x30d] < 128;
     const powerupNow = mem[0x306] > 0 && mem[0x306] < 128;
+    const killNow = mem[0x30a] > 0 && mem[0x30a] < 128;
+    const armorNow = mem[0x30e] > 0 && mem[0x30e] < 128;
     if (phase === 'playing' || phase === 'starting') {
       if (fireNow && !lastFireActive) playOneShot('fire', 0.9);
       if (brickNow && !lastBrickActive) playOneShot('brick', 0.9);
       if (ricochetNow && !lastRicochetActive) playOneShot('ricochet', 0.9);
       if (powerupNow && !lastPowerupActive) playOneShot('powerup', 0.9);
+      if (killNow && !lastKillActive) playOneShot('hit-kill', 0.9);
+      if (armorNow && !lastArmorActive) playOneShot('hit-armor', 0.9);
     }
     lastFireActive = fireNow;
     lastBrickActive = brickNow;
     lastRicochetActive = ricochetNow;
     lastPowerupActive = powerupNow;
+    lastKillActive = killNow;
+    lastArmorActive = armorNow;
     syncEngine();
   }
 
@@ -540,6 +550,8 @@ export function createScene() {
       lastBrickActive = false;
       lastRicochetActive = false;
       lastPowerupActive = false;
+      lastKillActive = false;
+      lastArmorActive = false;
       engineOn = false;
       stageOn = false;
       initAudio();
