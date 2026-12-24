@@ -183,6 +183,14 @@ export function createScene() {
     }
   }
 
+  function stepSelectA() {
+    // 选关画面：按住 A 只切一关，要再切必须松手重按（原版按住 A 会连续跳关）
+    if (phase === 'select' && down.A && frameCount >= releaseAfter.A) {
+      down.A = false;
+      if (nes) nes.buttonUp(1, KEY.A);
+    }
+  }
+
   function releaseAll() {
     for (const k in down) {
       if (down[k] && nes) nes.buttonUp(1, KEY[k]);
@@ -655,6 +663,7 @@ export function createScene() {
         frameCount += 1;
         pollAudio();
         stepAutoFire();
+        stepSelectA();
         acc -= STEP;
         ran += 1;
       }
